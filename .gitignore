@@ -1,0 +1,22 @@
+# Flutter
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+dist/
+
+# Android maxfiy fayllar
+android/key.properties
+*.jks
+*.keystore
+android/local.properties
+
+# Backend
+backend/.env
+backend/*.db
+__pycache__/
+.venv/
+.pytest_cache/
