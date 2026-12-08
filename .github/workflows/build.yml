@@ -1,0 +1,53 @@
+name: Build Farid AI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  android-apk:
+    runs-on: ubuntu-latest
+    env:
+      API_BASE_URL: ${{ vars.API_BASE_URL || 'http://10.0.2.2:8000' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: dart run scripts/setup_android.dart
+      - run: flutter test tests/flutter
+
+      - name: Debug APK
+        run: dart run scripts/build_apk.dart debug "$API_BASE_URL"
+
+      - name: Release APK + AAB
+        if: startsWith(env.API_BASE_URL, 'https://')
+        run: |
+          dart run scripts/build_apk.dart release "$API_BASE_URL"
+          dart run scripts/build_apk.dart aab "$API_BASE_URL"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Farid_AI
+          path: dist/
