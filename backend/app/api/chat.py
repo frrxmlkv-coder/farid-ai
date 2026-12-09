@@ -61,10 +61,9 @@ async def chat(data: ChatIn, user: User = Depends(get_current_user), db: AsyncSe
     provider = get_ai_provider()
     try:
         reply_text = await provider.complete(prompt)
-       except AIProviderError as e:
+    except AIProviderError as e:
+        logger.error("AI xatosi user=%s provider=%s: %s", user.id, provider.name, e)
         await db.rollback()
-        logger.error("AI xatosi user=%s provider=%s: %s", user.id, provider.name, e)
-        logger.error("AI xatosi user=%s provider=%s: %s", user.id, provider.name, e)
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "AI xizmati vaqtincha javob bermadi. Qayta urinib ko'ring.")
 
     db.add(Message(conversation_id=conv.id, role="user", content=data.message))
