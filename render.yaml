@@ -25,9 +25,9 @@ services:
           name: farid-db
           property: connectionString
       - key: AI_PROVIDER
-        value: mock
+        value: gemini
       - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+        value: gemini-4-hydrogen
       - key: GEMINI_API_KEY
         sync: false
       - key: ADMIN_EMAIL
