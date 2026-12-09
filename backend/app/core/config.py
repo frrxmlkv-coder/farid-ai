@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     OPENAI_BASE_URL: str = "https://api.openai.com/v1"
     OPENAI_MODEL: str = "gpt-4o-mini"
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-1.5-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     AI_TIMEOUT_SECONDS: int = 60
     AI_MAX_HISTORY_MESSAGES: int = 20
 
@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL")
     @classmethod
     def _async_driver(cls, v: str) -> str:
-        # Render "postgres://..." yoki "postgresql://..." beradi — async drayverga o'giramiz.
+        # Render/Heroku "postgres://..." yoki "postgresql://..." beradi — async drayverga o'giramiz.
         for prefix in ("postgres://", "postgresql://"):
             if v.startswith(prefix):
                 return "postgresql+asyncpg://" + v[len(prefix):]

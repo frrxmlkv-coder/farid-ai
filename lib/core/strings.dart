@@ -9,6 +9,8 @@ class S {
 
   static const Map<String, Map<String, String>> _t = {
     'uz': {
+      'copied': 'Nusxalandi',
+      'try_these': 'Masalan, shulardan birini sinab ko\'ring:',
       'tagline': 'Sizning aqlli yordamchingiz',
       'login': 'Kirish',
       'register': "Ro'yxatdan o'tish",
@@ -79,6 +81,8 @@ class S {
       'f_summarizer': 'Qisqartirish', 'f_summarizer_d': 'Uzun matnni qisqartirish',
     },
     'ru': {
+      'copied': 'Скопировано',
+      'try_these': 'Например, попробуйте:',
       'tagline': 'Ваш умный помощник',
       'login': 'Войти',
       'register': 'Регистрация',
@@ -149,6 +153,8 @@ class S {
       'f_summarizer': 'Сокращение', 'f_summarizer_d': 'Краткое изложение',
     },
     'en': {
+      'copied': 'Copied',
+      'try_these': 'Try one of these:',
       'tagline': 'Your smart assistant',
       'login': 'Sign in',
       'register': 'Sign up',

@@ -9,7 +9,14 @@ class ChatMessage:
 
 
 class AIProviderError(Exception):
-    """AI provayderdan javob olib bo'lmadi (tarmoq, kalit, limit va h.k.)."""
+    """AI provayderdan javob olib bo'lmadi (tarmoq, kalit, limit va h.k.).
+
+    status — provayder qaytargan HTTP kod (429 = limit, 503 = band), bo'lmasa None.
+    """
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
 
 
 class AIProvider(ABC):

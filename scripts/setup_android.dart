@@ -40,6 +40,29 @@ Future<void> main() async {
     }
   }
 
+  // 3) Ilova ikonkasi: assets/icon/ic_launcher_<density>.png -> mipmap-<density>/ic_launcher.png
+  for (final density in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+    final src = File('assets/icon/ic_launcher_$density.png');
+    final dir = Directory('android/app/src/main/res/mipmap-$density');
+    if (src.existsSync() && dir.existsSync()) {
+      src.copySync('${dir.path}/ic_launcher.png');
+    }
+  }
+
+  // 4) Qorong'i splash ekran (ilova ochilayotganda oq ekran o'rniga)
+  const splash = '''<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="#0A0A0F" /></item>
+    <item>
+        <bitmap android:gravity="center" android:src="@mipmap/ic_launcher" />
+    </item>
+</layer-list>
+''';
+  for (final d in ['drawable', 'drawable-v21']) {
+    final f = File('android/app/src/main/res/$d/launch_background.xml');
+    if (f.existsSync()) f.writeAsStringSync(splash);
+  }
+
   // flutter create'ning namuna testi bizning ilovaga mos emas
   final sample = File('test/widget_test.dart');
   if (sample.existsSync()) sample.deleteSync();

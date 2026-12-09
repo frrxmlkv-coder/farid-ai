@@ -29,7 +29,7 @@ class OpenAICompatibleProvider(AIProvider):
             raise AIProviderError(f"Tarmoq xatosi: {e.__class__.__name__}") from e
 
         if r.status_code != 200:
-            raise AIProviderError(f"Provayder {r.status_code} qaytardi: {r.text[:300]}")
+            raise AIProviderError(f"Provayder {r.status_code} qaytardi: {r.text[:300]}", status=r.status_code)
         try:
             return r.json()["choices"][0]["message"]["content"].strip()
         except (KeyError, IndexError, ValueError) as e:

@@ -64,6 +64,11 @@ async def chat(data: ChatIn, user: User = Depends(get_current_user), db: AsyncSe
     except AIProviderError as e:
         logger.error("AI xatosi user=%s provider=%s: %s", user.id, provider.name, e)
         await db.rollback()
+        if e.status in (429, 503):
+            raise HTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "AI hozir juda band. Bir daqiqadan keyin qayta urinib ko'ring.",
+            )
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "AI xizmati vaqtincha javob bermadi. Qayta urinib ko'ring.")
 
     db.add(Message(conversation_id=conv.id, role="user", content=data.message))

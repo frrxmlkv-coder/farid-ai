@@ -10,6 +10,7 @@ import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/api_client.dart';
 import '../widgets/common.dart';
+import '../widgets/markdown_text.dart';
 
 /// Barcha matnli funksiyalar uchun umumiy chat oynasi.
 /// [feature] — backenddagi funksiya kodi (chat, writer, translator, ...).
@@ -178,15 +179,45 @@ class _ChatScreenState extends State<ChatScreen> {
       return ErrorRetry(message: context.errorText(_loadError!), retryLabel: s.t('retry'), onRetry: _loadHistory);
     }
     if (_messages.isEmpty) {
+      final examples = examplesFor(s.lang, f.code);
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const FaridLogo(size: 64),
             const SizedBox(height: 16),
             Text(s.t('f_${f.code}'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text(s.t('f_${f.code}_d'), style: TextStyle(color: Theme.of(context).hintColor)),
+            if (examples.isNotEmpty) ...[
+              const SizedBox(height: 28),
+              Text(s.t('try_these'), style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
+              const SizedBox(height: 10),
+              for (final e in examples)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () {
+                      _input.text = e;
+                      _input.selection = TextSelection.collapsed(offset: e.length);
+                    },
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.purple.withAlpha(90)),
+                      ),
+                      child: Row(children: [
+                        const Icon(Icons.auto_awesome, size: 16, color: AppColors.purple),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(e.trim(), style: const TextStyle(fontSize: 14))),
+                      ]),
+                    ),
+                  ),
+                ),
+            ],
           ]),
         ),
       );
@@ -197,18 +228,29 @@ class _ChatScreenState extends State<ChatScreen> {
       itemCount: _messages.length,
       itemBuilder: (_, i) {
         final m = _messages[i];
-        return _Bubble(message: m, retryLabel: s.t('retry'), onRetry: m.failed ? () => _send(m.content) : null);
+        return _Bubble(
+          message: m,
+          retryLabel: s.t('retry'),
+          copiedLabel: s.t('copied'),
+          onRetry: m.failed ? () => _send(m.content) : null,
+        );
       },
     );
   }
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, required this.retryLabel, this.onRetry});
+  const _Bubble({required this.message, required this.retryLabel, required this.copiedLabel, this.onRetry});
 
   final ChatMessage message;
   final String retryLabel;
+  final String copiedLabel;
   final VoidCallback? onRetry;
+
+  void _copy(BuildContext context) {
+    Clipboard.setData(ClipboardData(text: message.content));
+    context.snack(copiedLabel);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -227,10 +269,9 @@ class _Bubble extends StatelessWidget {
           bottomRight: Radius.circular(isUser ? 4 : 18),
         ),
       ),
-      child: SelectableText(
-        message.content,
-        style: TextStyle(color: isUser ? Colors.white : null, fontSize: 15, height: 1.4),
-      ),
+      child: isUser
+          ? Text(message.content, style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.4))
+          : MarkdownText(message.content, copiedLabel: copiedLabel),
     );
 
     return TweenAnimationBuilder<double>(
@@ -246,12 +287,17 @@ class _Bubble extends StatelessWidget {
           crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
             GestureDetector(
-              onLongPress: () {
-                Clipboard.setData(ClipboardData(text: message.content));
-                context.snack('✓');
-              },
+              onLongPress: isUser ? () => _copy(context) : null,
               child: Opacity(opacity: message.failed ? 0.6 : 1, child: bubble),
             ),
+            if (!isUser)
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                iconSize: 18,
+                tooltip: copiedLabel,
+                icon: Icon(Icons.copy_rounded, color: theme.hintColor),
+                onPressed: () => _copy(context),
+              ),
             if (onRetry != null)
               TextButton.icon(
                 onPressed: onRetry,
