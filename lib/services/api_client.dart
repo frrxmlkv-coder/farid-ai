@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import '../config/app_config.dart';
 import '../models/models.dart';
@@ -87,6 +89,47 @@ class ApiClient {
       onSessionExpired?.call();
     }
 
+    return _handle(res);
+  }
+
+  /// Fayl yuklash (multipart/form-data). So'rovni qayta yuborish uchun har safar yangidan quriladi.
+  Future<dynamic> _sendMultipart(
+    String path,
+    Map<String, String> fields,
+    Uint8List bytes,
+    String filename,
+    String mime, {
+    bool retry = true,
+  }) async {
+    final req = http.MultipartRequest('POST', _uri(path));
+    req.headers['Accept'] = 'application/json';
+    final t = await tokens.access;
+    if (t != null) req.headers['Authorization'] = 'Bearer $t';
+    req.fields.addAll(fields);
+    req.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename, contentType: MediaType.parse(mime)));
+
+    http.Response res;
+    try {
+      res = await http.Response.fromStream(await _http.send(req).timeout(AppConfig.requestTimeout));
+    } on TimeoutException {
+      throw ApiException('timeout');
+    } on SocketException {
+      throw ApiException('network');
+    } on http.ClientException {
+      throw ApiException('network');
+    }
+
+    if (res.statusCode == 401 && retry) {
+      if (await _tryRefresh()) {
+        return _sendMultipart(path, fields, bytes, filename, mime, retry: false);
+      }
+      await tokens.clear();
+      onSessionExpired?.call();
+    }
+    return _handle(res);
+  }
+
+  dynamic _handle(http.Response res) {
     final text = utf8.decode(res.bodyBytes);
     final data = text.isEmpty ? null : _safeJson(text);
 
@@ -175,6 +218,28 @@ class ApiClient {
       'feature': feature,
       'options': options,
     });
+    return ChatReply.fromJson(d as Map<String, dynamic>);
+  }
+
+  Future<ChatReply> sendFile({
+    required String feature,
+    required Uint8List bytes,
+    required String filename,
+    required String mime,
+    String message = '',
+    int? conversationId,
+  }) async {
+    final d = await _sendMultipart(
+      '/chat/file',
+      {
+        'feature': feature,
+        'message': message,
+        if (conversationId != null) 'conversation_id': '$conversationId',
+      },
+      bytes,
+      filename,
+      mime,
+    );
     return ChatReply.fromJson(d as Map<String, dynamic>);
   }
 

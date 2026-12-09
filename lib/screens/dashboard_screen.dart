@@ -30,6 +30,33 @@ class DashboardScreen extends StatelessWidget {
       );
       return;
     }
+    final isPremium = context.read<AuthProvider>().user?.isPremium ?? false;
+    if (f.premium && !isPremium) {
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (c) => Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.workspace_premium, size: 44, color: AppColors.purple),
+            const SizedBox(height: 12),
+            Text(s.t('premium_title'),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            Text(s.t('premium_desc'), textAlign: TextAlign.center),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(c);
+                onOpenPremium();
+              },
+              child: Text(s.t('see_plans')),
+            ),
+          ]),
+        ),
+      );
+      return;
+    }
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(feature: f.code)));
   }
 

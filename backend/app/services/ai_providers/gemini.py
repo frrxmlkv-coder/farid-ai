@@ -1,4 +1,5 @@
 import asyncio
+import base64
 
 import httpx
 
@@ -19,11 +20,16 @@ class GeminiProvider(AIProvider):
 
     async def complete(self, messages: list[ChatMessage]) -> str:
         system = "\n".join(m.content for m in messages if m.role == "system")
-        contents = [
-            {"role": "model" if m.role == "assistant" else "user", "parts": [{"text": m.content}]}
-            for m in messages
-            if m.role != "system"
-        ]
+        contents = []
+        for m in messages:
+            if m.role == "system":
+                continue
+            parts: list[dict] = [
+                {"inlineData": {"mimeType": a.mime, "data": base64.b64encode(a.data).decode("ascii")}}
+                for a in m.attachments
+            ]
+            parts.append({"text": m.content})
+            contents.append({"role": "model" if m.role == "assistant" else "user", "parts": parts})
         payload: dict = {"contents": contents}
         if system:
             payload["systemInstruction"] = {"parts": [{"text": system}]}

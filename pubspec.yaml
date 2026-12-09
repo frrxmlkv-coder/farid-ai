@@ -1,7 +1,7 @@
 name: farid_ai
 description: Farid AI — sun'iy intellekt yordamchisi.
 publish_to: "none"
-version: 0.1.0+1
+version: 0.3.0+3
 
 environment:
   sdk: ">=3.6.0 <4.0.0"  # Flutter 3.27+
@@ -13,6 +13,8 @@ dependencies:
   provider: ^6.1.2
   flutter_secure_storage: ^9.2.2
   shared_preferences: ^2.3.2
+  file_picker: ">=8.1.0 <11.0.0"
+  http_parser: ^4.0.2
 
 dev_dependencies:
   flutter_test:

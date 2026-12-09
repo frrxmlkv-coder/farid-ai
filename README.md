@@ -3,7 +3,7 @@
 Flutter (Android) + FastAPI + PostgreSQL asosidagi AI yordamchi ilovasi.
 Arxitektura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
-## 1-bosqich holati (v0.1.0)
+## Holat (v0.3.0)
 
 | Qism | Holati |
 |---|---|
@@ -14,7 +14,8 @@ Arxitektura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 | Kunlik limit (server nazoratida), Free / Premium tariflari | ✅ |
 | Profil: ism, til (uz/ru/en), mavzu, parolni o'zgartirish | ✅ |
 | AI provayderni almashtirish (OpenAI-mos / Gemini / test) | ✅ `.env` orqali |
-| AI Image, AI Photo, AI Voice, PDF Assistant | ⏳ "Tez kunda" (5-bosqich) |
+| PDF Assistant, AI Photo (rasm tahlili) — Premium | ✅ ishlaydi (fayl suhbatga biriktiriladi, keyingi savollarda ham hisobga olinadi) |
+| AI Image (rasm yaratish), AI Voice | ⏳ "Tez kunda" — rasm yaratish Gemini bepul tarifida mavjud emas |
 | Google orqali kirish, SMS, parolni tiklash | ⏳ 4-bosqich |
 | Payme / Click to'lov | ⏳ 7-bosqich (Premium tugmasi hozir faol emas) |
 | Admin panel | ⏳ 8-bosqich |

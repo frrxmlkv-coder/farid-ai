@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -35,6 +38,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _loadingHistory = false;
   Object? _loadError;
   String _targetLang = translatorTargets[2];
+  _PickedFile? _file;
 
   ApiClient get _api => context.read<ApiClient>();
 
@@ -71,35 +75,90 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _pickFile(AppFeature f) async {
+    final isPdf = f.fileType == 'pdf';
+    final res = await FilePicker.platform.pickFiles(
+      type: isPdf ? FileType.custom : FileType.image,
+      allowedExtensions: isPdf ? const ['pdf'] : null,
+      withData: true,
+    );
+    if (res == null || res.files.isEmpty || !mounted) return;
+    final p = res.files.single;
+    final bytes = p.bytes;
+    if (bytes == null) return;
+    if (bytes.length > 10 * 1024 * 1024) {
+      context.snack(context.tr('file_too_big'));
+      return;
+    }
+    final ext = (p.extension ?? '').toLowerCase();
+    final mime = switch (ext) {
+      'pdf' => 'application/pdf',
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'heic' => 'image/heic',
+      'heif' => 'image/heif',
+      _ => 'image/jpeg',
+    };
+    setState(() => _file = _PickedFile(p.name, bytes, mime));
+  }
+
   Future<void> _send([String? retryText]) async {
+    final file = retryText == null ? _file : null;
     final text = (retryText ?? _input.text).trim();
-    if (text.isEmpty || _sending) return;
+    if (_sending || (text.isEmpty && file == null)) return;
+
+    final f = featureByCode(widget.feature);
+    if (f.fileType != null && file == null && _conversationId == null) {
+      context.snack(context.tr('attach_first'));
+      return;
+    }
+    final shown = file != null ? '📎 ${file.name}${text.isEmpty ? '' : '\n$text'}' : text;
 
     setState(() {
       if (retryText != null) _messages.removeWhere((m) => m.failed);
-      _messages.add(ChatMessage(role: 'user', content: text));
+      _messages.add(ChatMessage(role: 'user', content: shown));
       _sending = true;
       if (retryText == null) _input.clear();
     });
     _scrollToEnd();
 
     final auth = context.read<AuthProvider>();
+    final api = _api;
     try {
-      final r = await _api.sendMessage(
-        text,
-        conversationId: _conversationId,
-        feature: widget.feature,
-        options: widget.feature == 'translator' ? {'target_lang': _targetLang} : const {},
-      );
+      final ChatReply r;
+      if (file != null) {
+        r = await api.sendFile(
+          feature: widget.feature,
+          bytes: file.bytes,
+          filename: file.name,
+          mime: file.mime,
+          message: text,
+          conversationId: _conversationId,
+        );
+      } else {
+        r = await api.sendMessage(
+          text,
+          conversationId: _conversationId,
+          feature: widget.feature,
+          options: widget.feature == 'translator' ? {'target_lang': _targetLang} : const {},
+        );
+      }
       if (!mounted) return;
       _conversationId = r.conversationId;
       auth.setUsage(r.usage);
-      setState(() => _messages.add(r.reply));
+      setState(() {
+        _messages.add(r.reply);
+        if (file != null) _file = null;
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _messages.removeLast();
-        _messages.add(ChatMessage(role: 'user', content: text, failed: true));
+        if (file == null) {
+          _messages.add(ChatMessage(role: 'user', content: text, failed: true));
+        } else if (text.isNotEmpty) {
+          _input.text = text; // fayl biriktirilgan holda qoladi — qayta yuborish mumkin
+        }
       });
       context.snack(context.errorText(e));
     } finally {
@@ -159,6 +218,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   : () => setState(() {
                         _messages.clear();
                         _conversationId = null;
+                        _file = null;
                       }),
             ),
         ],
@@ -167,7 +227,17 @@ class _ChatScreenState extends State<ChatScreen> {
         child: Column(children: [
           Expanded(child: _body(s, f)),
           if (_sending) const _TypingIndicator(),
-          _InputBar(controller: _input, hint: s.t('type_message'), enabled: !_sending, onSend: () => _send()),
+          _InputBar(
+            controller: _input,
+            hint: s.t('type_message'),
+            enabled: !_sending,
+            onSend: () => _send(),
+            showAttach: f.fileType != null,
+            attachTooltip: f.fileType == 'pdf' ? s.t('attach_pdf') : s.t('attach_image'),
+            onAttach: _sending ? null : () => _pickFile(f),
+            attachedName: _file?.name,
+            onRemoveAttachment: () => setState(() => _file = null),
+          ),
         ]),
       ),
     );
@@ -352,49 +422,93 @@ class _TypingIndicatorState extends State<_TypingIndicator> with SingleTickerPro
   }
 }
 
+class _PickedFile {
+  const _PickedFile(this.name, this.bytes, this.mime);
+
+  final String name;
+  final Uint8List bytes;
+  final String mime;
+}
+
 class _InputBar extends StatelessWidget {
-  const _InputBar({required this.controller, required this.hint, required this.enabled, required this.onSend});
+  const _InputBar({
+    required this.controller,
+    required this.hint,
+    required this.enabled,
+    required this.onSend,
+    this.showAttach = false,
+    this.onAttach,
+    this.attachTooltip,
+    this.attachedName,
+    this.onRemoveAttachment,
+  });
 
   final TextEditingController controller;
   final String hint;
   final bool enabled;
   final VoidCallback onSend;
+  final bool showAttach;
+  final VoidCallback? onAttach;
+  final String? attachTooltip;
+  final String? attachedName;
+  final VoidCallback? onRemoveAttachment;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(
-          child: TextField(
-            controller: controller,
-            minLines: 1,
-            maxLines: 6,
-            maxLength: 8000,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(hintText: hint, counterText: ''),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (attachedName != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: InputChip(
+              avatar: const Icon(Icons.attach_file, size: 18),
+              label: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.6),
+                child: Text(attachedName!, overflow: TextOverflow.ellipsis),
+              ),
+              onDeleted: enabled ? onRemoveAttachment : null,
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        ValueListenableBuilder<TextEditingValue>(
-          valueListenable: controller,
-          builder: (_, v, __) {
-            final active = enabled && v.text.trim().isNotEmpty;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              decoration: BoxDecoration(
-                gradient: active ? AppColors.gradient : null,
-                color: active ? null : Theme.of(context).disabledColor.withAlpha(40),
-                shape: BoxShape.circle,
-              ),
-              child: IconButton(
-                icon: const Icon(Icons.arrow_upward_rounded),
-                color: Colors.white,
-                onPressed: active ? onSend : null,
-              ),
-            );
-          },
-        ),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          if (showAttach)
+            IconButton(
+              tooltip: attachTooltip,
+              icon: const Icon(Icons.attach_file_rounded),
+              color: AppColors.purple,
+              onPressed: onAttach,
+            ),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              minLines: 1,
+              maxLines: 6,
+              maxLength: 8000,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(hintText: hint, counterText: ''),
+            ),
+          ),
+          const SizedBox(width: 8),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (_, v, __) {
+              final active = enabled && (v.text.trim().isNotEmpty || attachedName != null);
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                decoration: BoxDecoration(
+                  gradient: active ? AppColors.gradient : null,
+                  color: active ? null : Theme.of(context).disabledColor.withAlpha(40),
+                  shape: BoxShape.circle,
+                ),
+                child: IconButton(
+                  icon: const Icon(Icons.arrow_upward_rounded),
+                  color: Colors.white,
+                  onPressed: active ? onSend : null,
+                ),
+              );
+            },
+          ),
+        ]),
       ]),
     );
   }

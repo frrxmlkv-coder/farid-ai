@@ -1,11 +1,19 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+
+@dataclass
+class Attachment:
+    mime: str  # application/pdf, image/jpeg ...
+    data: bytes
+    filename: str = "file"
 
 
 @dataclass
 class ChatMessage:
     role: str  # system | user | assistant
     content: str
+    attachments: list[Attachment] = field(default_factory=list)
 
 
 class AIProviderError(Exception):

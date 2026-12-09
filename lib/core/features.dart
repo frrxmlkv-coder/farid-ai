@@ -8,8 +8,10 @@ class AppFeature {
   final IconData icon;
   final bool available;
   final bool premium;
+  /// Fayl biriktiriladigan bo'limlar: 'pdf' yoki 'image'. Boshqalarida null.
+  final String? fileType;
 
-  const AppFeature(this.code, this.icon, {this.available = true, this.premium = false});
+  const AppFeature(this.code, this.icon, {this.available = true, this.premium = false, this.fileType});
 }
 
 const appFeatures = <AppFeature>[
@@ -17,13 +19,13 @@ const appFeatures = <AppFeature>[
   AppFeature('writer', Icons.edit_note_rounded),
   AppFeature('translator', Icons.translate_rounded),
   AppFeature('image', Icons.auto_awesome_rounded, available: false, premium: true),
-  AppFeature('photo', Icons.photo_filter_rounded, available: false, premium: true),
+  AppFeature('photo', Icons.photo_filter_rounded, premium: true, fileType: 'image'),
   AppFeature('voice', Icons.graphic_eq_rounded, available: false, premium: true),
   AppFeature('assistant', Icons.event_note_rounded),
   AppFeature('coding', Icons.code_rounded),
   AppFeature('math', Icons.functions_rounded),
   AppFeature('learning', Icons.school_rounded),
-  AppFeature('pdf', Icons.picture_as_pdf_rounded, available: false, premium: true),
+  AppFeature('pdf', Icons.picture_as_pdf_rounded, premium: true, fileType: 'pdf'),
   AppFeature('summarizer', Icons.short_text_rounded),
 ];
 
@@ -40,6 +42,8 @@ const examplePrompts = <String, Map<String, List<String>>>{
     'assistant': ['Ertangi kunim uchun reja tuz', "Haftalik oziq-ovqat ro'yxatini tuz", 'Vaqtni qanday to\'g\'ri taqsimlash mumkin?'],
     'coding': ['Python\'da ro\'yxatni saralash kodini yoz', 'Flutter\'da tugma qanday yasaladi?', 'Bu xatoni tushuntir: IndexError'],
     'math': ['2x + 5 = 17 tenglamani yech', "Uchburchak yuzi qanday topiladi?", '15% chegirma bilan 240 000 so\'m qancha bo\'ladi?'],
+    'pdf': ['Hujjatning asosiy fikrlarini ro\'yxat qilib ber', 'Bu shartnomadagi muhim muddatlar qaysilar?', 'Hujjatni 5 jumlada qisqartir'],
+    'photo': ['Bu rasmda nima bor?', 'Rasmdagi matnni o\'qib ber', 'Bu qanday o\'simlik?'],
     'learning': ['Fotosintezni oddiy tilda tushuntir', 'Ingliz tilida Present Simple qachon ishlatiladi?', 'Amir Temur haqida qisqa dars'],
   },
   'ru': {
@@ -50,6 +54,8 @@ const examplePrompts = <String, Map<String, List<String>>>{
     'assistant': ['Составь план на завтра', 'Составь список продуктов на неделю', 'Как правильно распределять время?'],
     'coding': ['Напиши код сортировки списка на Python', 'Как сделать кнопку во Flutter?', 'Объясни ошибку: IndexError'],
     'math': ['Реши уравнение 2x + 5 = 17', 'Как найти площадь треугольника?', 'Сколько будет 240 000 сум со скидкой 15%?'],
+    'pdf': ['Перечисли главные мысли документа', 'Какие важные сроки в этом договоре?', 'Сократи документ до 5 предложений'],
+    'photo': ['Что на этой фотографии?', 'Прочитай текст на фото', 'Что это за растение?'],
     'learning': ['Объясни фотосинтез простыми словами', 'Когда используется Present Simple?', 'Короткий урок об Амире Темуре'],
   },
   'en': {
@@ -60,6 +66,8 @@ const examplePrompts = <String, Map<String, List<String>>>{
     'assistant': ['Plan my day for tomorrow', 'Make a weekly grocery list', 'How can I manage my time better?'],
     'coding': ['Write Python code to sort a list', 'How do I make a button in Flutter?', 'Explain this error: IndexError'],
     'math': ['Solve 2x + 5 = 17', 'How do I find the area of a triangle?', 'What is 240,000 with a 15% discount?'],
+    'pdf': ['List the main ideas of the document', 'What are the key deadlines in this contract?', 'Summarize the document in 5 sentences'],
+    'photo': ['What is in this photo?', 'Read the text in this image', 'What plant is this?'],
     'learning': ['Explain photosynthesis simply', 'When is Present Simple used?', 'A short lesson about Amir Temur'],
   },
 };

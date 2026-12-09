@@ -101,3 +101,53 @@ async def test_cannot_read_others_conversation(client):
 @pytest.mark.asyncio
 async def test_requires_auth(client):
     assert (await client.post(f"{API}/chat", json={"message": "x"})).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_pdf_requires_premium(client):
+    h = await _register(client, "pdf@example.com")
+    r = await client.post(
+        f"{API}/chat/file",
+        data={"feature": "pdf", "message": "Tahlil qil"},
+        files={"file": ("a.pdf", b"%PDF-1.4 test", "application/pdf")},
+        headers=h,
+    )
+    assert r.status_code == 402
+
+
+@pytest.mark.asyncio
+async def test_photo_upload_for_premium(client):
+    from sqlalchemy import update
+
+    from app.core.database import SessionLocal
+    from app.models import User
+
+    h = await _register(client, "photo@example.com")
+    async with SessionLocal() as db:
+        await db.execute(update(User).where(User.email == "photo@example.com").values(plan="premium"))
+        await db.commit()
+
+    bad = await client.post(
+        f"{API}/chat/file",
+        data={"feature": "photo"},
+        files={"file": ("a.txt", b"hello", "text/plain")},
+        headers=h,
+    )
+    assert bad.status_code == 415
+
+    ok = await client.post(
+        f"{API}/chat/file",
+        data={"feature": "photo"},
+        files={"file": ("rasm.png", b"\x89PNG fake", "image/png")},
+        headers=h,
+    )
+    assert ok.status_code == 200, ok.text
+    body = ok.json()
+    assert "(+1 ta fayl)" in body["reply"]["content"]
+
+    # Keyingi savolda fayl yana AI'ga yuboriladi (mock buni ko'rsatadi)
+    follow = await client.post(
+        f"{API}/chat", json={"message": "Yana?", "conversation_id": body["conversation_id"], "feature": "photo"}, headers=h
+    )
+    assert follow.status_code == 200
+    assert "(+1 ta fayl)" in follow.json()["reply"]["content"]

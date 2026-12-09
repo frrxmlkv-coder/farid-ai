@@ -1,3 +1,5 @@
+import base64
+
 import httpx
 
 from app.services.ai_providers.base import AIProvider, AIProviderError, ChatMessage
@@ -16,11 +18,21 @@ class OpenAICompatibleProvider(AIProvider):
         self.model = model
         self.timeout = timeout
 
+    @staticmethod
+    def _format(m: ChatMessage) -> dict:
+        if not m.attachments:
+            return {"role": m.role, "content": m.content}
+        content: list[dict] = [{"type": "text", "text": m.content}]
+        for a in m.attachments:
+            url = f"data:{a.mime};base64,{base64.b64encode(a.data).decode('ascii')}"
+            if a.mime.startswith("image/"):
+                content.append({"type": "image_url", "image_url": {"url": url}})
+            else:
+                content.append({"type": "file", "file": {"filename": a.filename, "file_data": url}})
+        return {"role": m.role, "content": content}
+
     async def complete(self, messages: list[ChatMessage]) -> str:
-        payload = {
-            "model": self.model,
-            "messages": [{"role": m.role, "content": m.content} for m in messages],
-        }
+        payload = {"model": self.model, "messages": [self._format(m) for m in messages]}
         headers = {"Authorization": f"Bearer {self.api_key}"}
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:

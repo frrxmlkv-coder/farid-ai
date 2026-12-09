@@ -51,6 +51,27 @@ FEATURES: dict[str, Feature] = {
         "learning", False,
         _BASE + " Sen sabrli o'qituvchisan. Mavzuni oddiy tilda, misollar bilan tushuntir va oxirida 2-3 savol ber.",
     ),
+    "pdf": Feature(
+        "pdf", True,
+        _BASE + " Sen hujjatlar bo'yicha yordamchisan. Biriktirilgan PDF mazmuniga tayanib javob ber. "
+        "Hujjatda yo'q ma'lumotni to'qima — bunday holda buni ochiq ayt. Kerak bo'lsa sahifa yoki bo'limni ko'rsat.",
+    ),
+    "photo": Feature(
+        "photo", True,
+        _BASE + " Sen rasmlarni tahlil qiluvchi yordamchisan. Rasmda ko'ringan narsalarni aniq tasvirla, "
+        "matn bo'lsa o'qib ber. Ishonching komil bo'lmasa, buni ayt. Odamlarni yuzidan kimligini aniqlashga urinma.",
+    ),
+}
+
+# Fayl biriktirish mumkin bo'lgan funksiyalar va ruxsat etilgan turlar
+FILE_FEATURES: dict[str, set[str]] = {
+    "pdf": {"application/pdf"},
+    "photo": {"image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"},
+}
+
+DEFAULT_FILE_PROMPTS = {
+    "pdf": "Ushbu hujjatni qisqacha tahlil qil: asosiy mavzu, muhim fikrlar va xulosalar.",
+    "photo": "Bu rasmda nima bor? Batafsil tasvirlab ber.",
 }
 
 
