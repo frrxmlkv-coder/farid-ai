@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -29,6 +30,15 @@ class Settings(BaseSettings):
 
     ADMIN_EMAIL: str = ""
     ADMIN_PASSWORD: str = ""
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _async_driver(cls, v: str) -> str:
+        # Render "postgres://..." yoki "postgresql://..." beradi — async drayverga o'giramiz.
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+asyncpg://" + v[len(prefix):]
+        return v
 
     @property
     def cors_origins_list(self) -> list[str]:
